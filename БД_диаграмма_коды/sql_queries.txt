@@ -1,0 +1,199 @@
+-- Отключаем старые данные и включаем поддержку связей
+PRAGMA foreign_keys = ON;
+
+DROP TABLE IF EXISTS Lectures;
+DROP TABLE IF EXISTS UserProgress;
+DROP TABLE IF EXISTS Users;
+DROP TABLE IF EXISTS Tasks;
+DROP TABLE IF EXISTS Messages;
+DROP TABLE IF EXISTS StudentTeacher;
+
+-- Таблица пользователей
+CREATE TABLE Users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    login TEXT UNIQUE NOT NULL,
+    pass TEXT NOT NULL,
+    surname TEXT NOT NULL,
+    firstname TEXT NOT NULL,
+    patronymic TEXT,
+    email TEXT,
+    phone TEXT,
+    role TEXT NOT NULL,
+    reg_data TEXT NOT NULL
+);
+
+-- Таблица лекций
+CREATE TABLE Lectures (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    path TEXT
+);
+
+-- Таблица заданий
+CREATE TABLE Tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lecture_id INTEGER NOT NULL,    
+    type TEXT, -- 'auto' или 'manual'
+    path TEXT,
+    tests_path TEXT,
+    FOREIGN KEY (lecture_id) REFERENCES Lectures(id) ON DELETE CASCADE
+);
+
+-- Таблица прогресса
+CREATE TABLE UserProgress (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    lecture_id INTEGER,
+    task_id INTEGER,
+    status TEXT DEFAULT 'locked',
+    attempts_count INTEGER DEFAULT 0,
+    FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE,
+    FOREIGN KEY (lecture_id) REFERENCES Lectures(id) ON DELETE CASCADE,
+    FOREIGN KEY (task_id) REFERENCES Tasks(id) ON DELETE CASCADE,
+    UNIQUE(user_id, lecture_id),
+    UNIQUE(user_id, task_id)
+);
+
+-- Таблица сообщений (студент <--> преподаватель)
+CREATE TABLE Messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender_id INTEGER NOT NULL,
+    receiver_id INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    is_read INTEGER DEFAULT 0, -- 0 - не прочитано, 1 - прочитано
+    FOREIGN KEY (sender_id) REFERENCES Users(id),
+    FOREIGN KEY (receiver_id) REFERENCES Users(id)
+);
+
+-- Таблица связи (студент <--> преподаватель)
+CREATE TABLE StudentTeacher (
+    student_id INTEGER NOT NULL,
+    teacher_id INTEGER NOT NULL,
+    PRIMARY KEY (student_id, teacher_id),
+    FOREIGN KEY (student_id) REFERENCES Users(id) ON DELETE CASCADE,
+    FOREIGN KEY (teacher_id) REFERENCES Users(id) ON DELETE CASCADE
+);
+
+-- СТУДЕНТЫ (ПАРОЛЬ: 123)
+INSERT INTO Users (login, pass, surname, firstname, patronymic, email, phone, role, reg_data) VALUES 
+('ivanov', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'Иванов', 'Иван', 'Иванович', 'ivanovii@edu.ru', '+79990000000', 'student', '2025-09-10'),
+('petrova', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'Петрова', 'Анна', 'Сергеевна', 'petrovaas@edu.ru', '+79990000001', 'student', '2025-09-10'),
+('sidorov', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'Сидоров', 'Алексей', 'Петрович', 'sidorovap@edu.ru', '+79990000002', 'student', '2025-09-11'),
+('popov', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'Попов', 'Андрей', 'Викторович', 'popovav@edu.ru', '+79990000003', 'student', '2025-09-11'),
+('anisimova', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'Анисимова', 'Маргарита', 'Николаевна', 'anisimovaan@edu.ru', '+79990000004', 'student', '2025-09-11'),
+('shtelman', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'Штельман', 'Натан', 'Иванович', 'shtelmanni@edu.ru', '+79990000005', 'student', '2025-09-12'),
+('platonova', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'Платонова', 'Инга', null, 'platonovai@edu.ru', '+79990000006', 'student', '2025-09-12');
+
+-- ПРЕПОДАВАТЕЛИ (ПАРОЛЬ: 123)
+INSERT INTO Users (login, pass, surname, firstname, patronymic, email, phone, role, reg_data) VALUES ('pr_rozhkov', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'Рожков', 'Сергей', 'Петрович', 'rozhkov@edu.ru', '+79991000000', 'teacher', '2025-04-19');
+INSERT INTO Users (login, pass, surname, firstname, patronymic, email, phone, role, reg_data) VALUES ('pr_filatova', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'Филатова', 'Елена', 'Викторовна', 'filatova@edu.ru', '+79991000001', 'teacher', '2025-04-19');
+
+-- СТУДЕНТ-ПРЕПОДАВАТЕЛЬ
+INSERT INTO StudentTeacher (student_id, teacher_id) VALUES (1, 8);
+INSERT INTO StudentTeacher (student_id, teacher_id) VALUES (2, 8);
+INSERT INTO StudentTeacher (student_id, teacher_id) VALUES (3, 8);
+INSERT INTO StudentTeacher (student_id, teacher_id) VALUES (4, 8);
+INSERT INTO StudentTeacher (student_id, teacher_id) VALUES (5, 9);
+INSERT INTO StudentTeacher (student_id, teacher_id) VALUES (6, 9);
+INSERT INTO StudentTeacher (student_id, teacher_id) VALUES (7, 9);
+
+-- ЛЕКЦИИ
+INSERT INTO Lectures (title, path) VALUES 
+('Введение', './Downloads/Lectures/lecture_01.pdf'),
+('Условия', './Downloads/Lectures/lecture_02.pdf'),
+('Циклы', './Downloads/Lectures/lecture_03.pdf'),
+('Цикл for', './Downloads/Lectures/lecture_04.pdf');
+
+-- ЗАДАНИЯ
+INSERT INTO Tasks (lecture_id, type, path, tests_path) VALUES 
+(1, 'auto', 'Downloads\Tasks\Task_1_1.json', 'Downloads\Tasks\Tests\Test_1_1.json'),
+(1, 'manual', 'Downloads\Tasks\Task_1_2.json', null),
+(2, 'auto', 'Downloads\Tasks\Task_2_1.json', 'Downloads\Tasks\Tests\Test_2_1.json'),
+(2, 'auto', 'Downloads\Tasks\Task_2_2.json', 'Downloads\Tasks\Tests\Test_2_2.json'),
+(3, 'auto', 'Downloads\Tasks\Task_3_1.json', 'Downloads\Tasks\Tests\Test_3_1.json'),
+(3, 'manual', 'Downloads\Tasks\Task_3_2.json', null),
+(4, 'manual', 'Downloads\Tasks\Task_4_1.json', null),
+(4, 'auto', 'Downloads\Tasks\Task_4_2.json', 'Downloads\Tasks\Tests\Test_4_2.json');
+
+-- Перед заполнением убедитесь, что таблица UserProgress создана с колонками:
+-- user_id, lecture_id, task_id, status, attempts_count
+
+-- ========================================================
+-- 1. ИВАНОВ (ID=1)
+-- ========================================================
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (1, 1, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (1, NULL, 1, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (1, NULL, 2, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (1, 2, NULL, 'opened');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (1, NULL, 3, 'locked');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (1, NULL, 4, 'locked');
+
+-- ========================================================
+-- 2. ПЕТРОВА (ID=2)
+-- ========================================================
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (2, 1, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (2, NULL, 1, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (2, NULL, 2, 'opened');
+
+-- ========================================================
+-- 3. СИДОРОВ (ID=3)
+-- ========================================================
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (3, 1, NULL, 'opened');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (3, NULL, 1, 'locked');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (3, NULL, 2, 'locked');
+
+-- ========================================================
+-- 4. ПОПОВ (ID=4)
+-- ========================================================
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (4, 1, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (4, NULL, 1, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (4, NULL, 2, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (4, 2, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (4, NULL, 3, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (4, NULL, 4, 'opened');
+
+-- ========================================================
+-- 5. АНИСИМОВА (ID=5)
+-- ========================================================
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (5, 1, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (5, NULL, 1, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (5, NULL, 2, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (5, 2, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (5, NULL, 3, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (5, NULL, 4, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (5, 3, NULL, 'opened');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (5, NULL, 5, 'locked');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (5, NULL, 6, 'locked');
+
+-- ========================================================
+-- 6. ШТЕЛЬМАН (ID=6)
+-- ========================================================
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, 1, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, NULL, 1, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, NULL, 2, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, 2, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, NULL, 3, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, NULL, 4, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, 3, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, NULL, 5, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, NULL, 6, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, 4, NULL, 'opened');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, NULL, 7, 'locked');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (6, NULL, 8, 'locked');
+
+-- ========================================================
+-- 7. ПЛАТОНОВА (ID=7)
+-- ========================================================
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, 1, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, NULL, 1, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, NULL, 2, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, 2, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, NULL, 3, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, NULL, 4, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, 3, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, NULL, 5, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, NULL, 6, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, 4, NULL, 'completed');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, NULL, 7, 'opened');
+INSERT INTO UserProgress (user_id, lecture_id, task_id, status) VALUES (7, NULL, 8, 'completed');
